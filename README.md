@@ -19,7 +19,7 @@ The sync script checks out the public TillyOS repository, imports documentation 
 
 ## Publish
 
-In this repository's Settings → Pages, select **GitHub Actions** as the source. Run the **Build and publish website** workflow from Actions. Subsequent pushes and six-hourly scheduled builds refresh the site.
+In this repository's Settings → Pages, select **GitHub Actions** as the source. Run the **Deploy Astro site to Pages** workflow from Actions. Subsequent pushes and six-hourly scheduled builds refresh the site.
 
 Expected URL: https://macg4dave.github.io/TillyOS-Website/
 
