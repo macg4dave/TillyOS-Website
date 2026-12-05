@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import '../styles/home.css';
 import data from '../data/releases.json';
 import standing from '../assets/upstream/art/ruby-dusty-standing.png';
+import petting from '../assets/upstream/art/ruby-dusty-petting.png';
 import sitting from '../assets/upstream/art/ruby-dusty-sitting.png';
 import dustyBox from '../assets/upstream/art/dusty-box.png';
 import dustyPlant from '../assets/upstream/art/dusty-plant.png';
@@ -88,8 +89,22 @@ const scenes=[
  <div class="section-head"><div><h2>Wallpapers</h2><p>Select a wallpaper to open the original.</p></div><a href={doc('branding')}>Wallpaper information →</a></div>
  <h3 class="gallery-label">Abstract</h3>
  <ul class="wallpaper-grid">{abstract.map(([file,name,mode])=><li><a class="wallpaper-card" href={art('wallpapers/'+file+'.svg')} aria-label={'Open the full-size TillyOS '+name+' wallpaper'}><img src={art('wallpapers/'+file+'.svg')} alt="" loading="lazy" decoding="async" width="1920" height="1080"/><span>{name} <small>{mode}</small></span></a></li>)}</ul>
- <h3 class="gallery-label">Ruby and Dusty</h3>
+ <h3 class="gallery-label">Ruby and Dusty <a class="mascot-jump" href="#mascots">Meet the mascots →</a></h3>
  <ul class="wallpaper-grid">{scenes.map(([src,name,file,alt])=><li><a class="wallpaper-card" href={raw(file)} aria-label={'Open the full-size '+name+' wallpaper: '+alt}><Image src={src} widths={[400,800]} sizes="(max-width: 480px) 100vw, (max-width: 800px) 50vw, 280px" alt="" loading="lazy" decoding="async"/><span>{name}</span></a></li>)}</ul>
+</section>
+<section class="wrap section mascot-intro" id="mascots" aria-labelledby="mascot-heading">
+ <h2 id="mascot-heading">Meet the mascots</h2>
+ <div class="mascot-profiles">
+  <article class="mascot-profile">
+   <div class="mascot-portrait"><Image src={petting} widths={[280,560]} sizes="(max-width: 600px) 65vw, 280px" alt="Ruby stroking Dusty" loading="lazy" /></div>
+   <div><h3>Ruby</h3><p>Linux enthusiast, coffee drinker and reluctant cat furniture. Usually found with a laptop, trying to get something working.</p></div>
+  </article>
+  <article class="mascot-profile">
+   <div class="mascot-portrait"><Image src={dustyBox} widths={[280,560]} sizes="(max-width: 600px) 65vw, 280px" alt="Dusty sitting in a box" loading="lazy" /></div>
+   <div><h3>Dusty</h3><p>Head of quality control. Specialises in sitting on keyboards, inspecting boxes and getting absolutely nothing done. Takes her naps very seriously.</p></div>
+  </article>
+ </div>
+ <p class="mascot-footnote">Ruby fixes the bugs. Dusty introduces new ones. <a href="#wallpapers">More of their adventures →</a></p>
 </section>
 <section class="wrap section community"><div><h2>Community</h2><p>Questions, suggestions and hardware test reports are welcome.</p><div class="actions"><a class="button primary" href={github+'/discussions'}>Join the discussion</a><a class="button secondary" href={doc('contributing')}>Contribute</a><a class="button secondary" href={github}>View on GitHub</a></div></div><Image src={sitting} widths={[280,560]} sizes="280px" alt="Ruby sitting with Dusty, the TillyOS mascots" loading="lazy"/></section>
 <section class="wrap section home-faq" id="faq"><div class="section-head"><div><h2>FAQ</h2></div><a href={doc('faq')}>Full FAQ →</a></div><div class="faq-list">{questions.map(([q,a,s])=><details><summary>{q}</summary><p>{a}</p><a href={doc(s)}>Read more →</a></details>)}</div></section>
