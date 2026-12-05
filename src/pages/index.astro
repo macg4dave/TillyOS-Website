@@ -1,0 +1,63 @@
+---
+import '../styles/home.css';
+import data from '../data/releases.json';
+const base=import.meta.env.BASE_URL.replace(/\/$/,'');
+const doc=(s)=>base+'/docs/'+s+'/';
+const art=(s)=>base+'/art/'+s;
+const github='https://github.com/macg4dave/TillyOS';
+const ready=data.releases.filter(r=>r.assets.some(a=>/\.img\.zst(?:\.part\d+)?$/.test(a.name))&&r.assets.some(a=>a.name==='SHA256SUMS'));
+const stable=ready.find(r=>!r.prerelease);
+const beta=ready.find(r=>r.prerelease);
+const featured=stable||beta;
+const features=[
+ ['01','A real Debian desktop','Choose GNOME, Xfce or KDE Plasma. Use standard Debian packages and your own account.','features'],
+ ['02','Chromebook integration','Device-specific firmware, kernel fixes, audio profiles and keyboard controls.','devices'],
+ ['03','Your original firmware','Install using the Chromebook’s existing Depthcharge firmware in Developer Mode.','install'],
+ ['04','Offline installation','The installer contains the packages needed for a standard installation. Update when you are online.','download'],
+ ['05','Make it yours','Optional application collections, ShellMate and TillyOS artwork.','apps'],
+ ['06','Keep it updated','Normal Debian and TillyOS package updates through APT.','features']
+];
+---
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TillyOS — Debian for your Chromebook</title>
+<meta name="description" content="Install Debian on supported Chromebook hardware with TillyOS. Explore compatibility, downloads and step-by-step installation." />
+<link rel="canonical" href="https://macg4dave.github.io/TillyOS-Website/" />
+<link rel="icon" href={art('icon.svg')} />
+<meta property="og:title" content="TillyOS — Debian for your Chromebook" />
+<meta property="og:description" content="A full Linux desktop with Chromebook-specific integration." />
+<meta property="og:image" content={'https://macg4dave.github.io'+art('social.png')} />
+<script is:inline>
+ try {const v=localStorage.getItem('tilly-theme'); if(v)document.documentElement.dataset.theme=v;}catch{}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap nav">
+<a class="brand" href={base+'/'}><img src={art('icon.svg')} alt="" width="42" height="42"/><span>Tilly<b>OS</b></span></a>
+<nav aria-label="Main navigation"><a href={doc('features')}>Features</a><a href={doc('devices')}>Compatibility</a><a href={doc('download')}>Downloads</a><a href={doc('install')}>Docs</a><a href={github}>GitHub</a></nav>
+<button id="theme" type="button" aria-label="Toggle colour theme">◐</button>
+</header>
+<main id="main">
+<section class="wrap hero">
+<div><p class="eyebrow">DEBIAN 13 / ARM64 / OPEN SOURCE</p><h1>Debian for your <em>Chromebook.</em></h1><p class="lead">A full Linux desktop, with the original Chromebook firmware and familiar Debian tools.</p>
+<div class="actions"><a class="button primary" href={doc('download')}>Get TillyOS <span aria-hidden="true">→</span></a><a class="button secondary" href={doc('devices')}>Check compatibility</a></div>
+<p class="status"><span></span>{featured ? featured.tag+(featured.prerelease?' · Beta testing':' · Stable release') : 'Beta development · Check release availability'}</p></div>
+<div class="hero-art"><div class="screen"><picture><source media="(prefers-color-scheme: dark)" srcset={art('wallpaper-dark.svg')}/><img src={art('wallpaper-light.svg')} alt="Official TillyOS wallpaper artwork" /></picture></div><div class="hinge"></div><p>Official TillyOS artwork</p></div>
+</section>
+<section class="wrap notice"><strong>Before you install</strong><p>TillyOS currently targets Magneton Chromebooks. The beta is for hardware testing. Installing to internal storage replaces ChromeOS and erases its contents.</p><a href={doc('install')}>Read the installation guide →</a></section>
+<section class="wrap section"><div class="section-head"><div><p class="eyebrow">THE EXPERIENCE</p><h2>Familiar Linux. Chromebook hardware.</h2></div><a href={doc('features')}>All features →</a></div><div class="cards">{features.map(([n,t,d,s])=><a class="feature" href={doc(s)}><span class="number">{n}</span><h3>{t}</h3><p>{d}</p><span class="arrow" aria-hidden="true">↗</span></a>)}</div></section>
+<section class="wrap section split"><div><p class="eyebrow">COMPATIBILITY</p><h2>Start with your hardware.</h2><p>Check your Chromebook’s hardware ID rather than relying on its manufacturer or model name.</p><a class="button secondary" href={doc('devices')}>Find your Chromebook →</a></div><div class="device"><span class="chip">Beta target</span><h3>Magneton</h3><p>Corsola · MediaTek MT8186 · ARM64</p><a href={doc('devices/magneton')}>Device guide →</a><br/><a href={doc('hardware')}>Hardware test results →</a></div></section>
+<section class="wrap section"><div class="section-head"><div><p class="eyebrow">RELEASES</p><h2>Get the right image.</h2></div><a href={doc('whats-new')}>What's new →</a></div><div class="release-grid">{[['Stable',stable],['Beta',beta]].map(([label,release])=><article class="release"><p class="eyebrow">{label}</p><h3>{release?.tag||'No verified listing'}</h3><p>{release?'Installer assets are listed on GitHub. Read the release notes before installing.':'Check GitHub Releases for published installer assets.'}</p><a href={release?.url||github+'/releases'}>{release?'View release':'Browse releases'} →</a>{release&&<ul>{release.assets.filter(a=>/\.img\.zst|SHA256SUMS/.test(a.name)).map(a=><li><a href={a.url}>{a.name}</a> <small>({(a.size/1048576).toFixed(1)} MiB)</small></li>)}</ul>}</article>)}</div><p><a href={doc('download')}>Download instructions and checksum verification →</a></p></section>
+<section class="wrap section gallery"><div><p class="eyebrow">YOUR DESKTOP</p><h2>Light or dark.</h2><p>Original TillyOS artwork, optional illustrated wallpapers and your choice of desktop.</p><a href={doc('branding')}>Explore the artwork →</a></div><div class="wallpapers"><img src={art('wallpaper-light.svg')} alt="Light TillyOS artwork" loading="lazy"/><img src={art('wallpaper-dark.svg')} alt="Dark TillyOS artwork" loading="lazy"/></div></section>
+<section class="wrap section community"><div><p class="eyebrow">COMMUNITY</p><h2>Built in the open.</h2><p>Help test hardware, report problems, improve documentation or contribute code.</p><div class="actions"><a class="button primary" href={github+'/discussions'}>Join the discussion</a><a class="button secondary" href={doc('contributing')}>Contribute</a></div></div><img src={art('ruby-dusty.png')} alt="Ruby and Dusty, the TillyOS mascots" loading="lazy"/></section>
+<section class="wrap section"><h2>Need an answer?</h2><div class="quick"><a href={doc('faq')}>Frequently asked questions →</a><a href={doc('install')}>Installation guide →</a><a href={doc('support')}>Support →</a></div></section>
+</main>
+<footer class="wrap footer"><div><a class="brand" href={base+'/'}><img src={art('icon.svg')} alt="" width="35" height="35"/>TillyOS</a><p>Debian for supported Chromebooks.</p></div><div><a href={github}>Source code</a><a href={doc('development')}>Developers</a><a href={github+'/blob/main/LICENSE.md'}>Licence and credits</a><a href={github+'/security'}>Security</a></div><small>Based on <a href="https://www.debian.org/">Debian</a> and the <a href="https://github.com/velvet-os/imagebuilder">Velvet OS imagebuilder</a>. <a href={github+'/commit/'+data.commit}>Documentation source</a>.</small></footer>
+<script>
+ const button=document.querySelector<HTMLButtonElement>('#theme');
+ button?.addEventListener('click',()=>{const root=document.documentElement;const current=root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const next=current==='dark'?'light':'dark';root.dataset.theme=next;try{localStorage.setItem('tilly-theme',next)}catch{}});
+</script>
+</body></html>

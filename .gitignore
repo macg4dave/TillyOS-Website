@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.upstream/
+src/content/docs/
+src/assets/upstream/
+public/art/
+src/data/releases.json
