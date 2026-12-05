@@ -3,3 +3,6 @@
 .site-title img{height:2.5rem;max-width:9rem}
 .sl-markdown-content details{border:1px solid var(--sl-color-gray-5);border-radius:.65rem;padding:1rem;margin:1rem 0}
 .sl-markdown-content summary{cursor:pointer;font-weight:600}
+
+/* Keep the documentation readable and the product navigation familiar. */
+.sl-markdown-content{line-height:1.75}.sl-markdown-content a{text-underline-offset:.18em}.sl-markdown-content details summary{padding:.15rem 0}.sl-markdown-content details[open]{border-color:var(--sl-color-accent)}.sl-markdown-content img{border-radius:.5rem}.sl-markdown-content table{font-size:.92em}.sl-markdown-content :is(a,summary):focus-visible{outline:2px solid var(--sl-color-accent);outline-offset:3px}
