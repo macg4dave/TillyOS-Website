@@ -6,7 +6,7 @@ const root = path.resolve('.upstream');
 const base = '/TillyOS-Website';
 await rm(root,{recursive:true,force:true});
 execFileSync('git',['clone','--depth','1','--filter=blob:none','--sparse',repo+'.git',root],{stdio:'inherit'});
-execFileSync('git',['-C',root,'sparse-checkout','set','docs','images','.github'],{stdio:'inherit'});
+execFileSync('git',['-C',root,'sparse-checkout','set','docs','images','themes','.github'],{stdio:'inherit'});
 const commit = execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const mapping = {
  'docs/DOWNLOAD.md':'download','docs/WHATS-NEW.md':'whats-new','docs/FEATURES.md':'features',
@@ -32,6 +32,31 @@ const artwork = {
  'images/banners/tillyos-social-preview.png':'social.png'
 };
 for(const [src,file] of Object.entries(artwork)) await copyFile(path.join(root,src),path.join('public/art',file));
+// Abstract theme wallpapers are small SVGs and are served as they are.
+const wallpapers = {
+ light:['iris','peach','rose','lagoon','porcelain','glass'],
+ dark:['amethyst','ember','mulberry','abyss','eclipse','flow']
+};
+await rm('public/art/wallpapers',{recursive:true,force:true});
+await mkdir('public/art/wallpapers',{recursive:true});
+for(const [mode,names] of Object.entries(wallpapers)) for(const name of names)
+ await copyFile(path.join(root,'themes',mode,'background','tillyos-'+name+'.svg'),path.join('public/art/wallpapers',name+'.svg'));
+// Mascot and illustrated PNGs are large; Astro resizes them to WebP at build time.
+const illustrations = {
+ 'images/mascot/together/standing.png':'ruby-dusty-standing.png',
+ 'images/mascot/together/lap.png':'ruby-dusty-lap.png',
+ 'images/mascot/together/petting.png':'ruby-dusty-petting.png',
+ 'images/mascot/together/sitting.png':'ruby-dusty-sitting.png',
+ 'images/mascot/dusty/box.png':'dusty-box.png',
+ 'images/mascot/dusty/plant.png':'dusty-plant.png',
+ 'themes/light/background/ruby-and-dusty-laptop-light.png':'scene-laptop.png',
+ 'themes/light/background/ruby-and-dusty-desk.png':'scene-desk.png',
+ 'themes/dark/background/ruby-and-dusty-pc-build.png':'scene-pc-build.png',
+ 'themes/dark/background/ruby-and-dusty-moon.png':'scene-moon.png'
+};
+await rm('src/assets/upstream/art',{recursive:true,force:true});
+await mkdir('src/assets/upstream/art',{recursive:true});
+for(const [src,file] of Object.entries(illustrations)) await copyFile(path.join(root,src),path.join('src/assets/upstream/art',file));
 for(const mode of ['light','dark']) await copyFile(path.join(root,'images/logos/tillyos-'+mode+'.svg'),'src/assets/upstream/logo-'+mode+'.svg');
 function link(source, raw){
  if (/^(?:https?:|mailto:|#|data:)/i.test(raw)) {
