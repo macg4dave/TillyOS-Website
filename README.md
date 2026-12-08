@@ -19,7 +19,9 @@ The sync script checks out the public TillyOS repository, imports documentation 
 
 ## Publish
 
-In this repository's Settings → Pages, select **GitHub Actions** as the source. Run the **Deploy Astro site to Pages** workflow from Actions. Subsequent pushes and six-hourly scheduled builds refresh the site.
+In this repository's Settings → Pages, select **GitHub Actions** as the source. Run the **Deploy Astro site to Pages** workflow from Actions. Subsequent website pushes refresh the site. The upstream [Update website workflow](https://github.com/macg4dave/TillyOS/blob/main/.github/workflows/website.yml) also requests a deployment on relevant content changes and published releases. Six-hourly scheduled builds remain a fallback.
+
+To enable upstream dispatch, create a fine-grained personal access token restricted to `TillyOS-Website` with **Actions: Read and write** permission. Save it as `WEBSITE_TOKEN` in the upstream `TillyOS` repository's Actions secrets. If the token is absent or expires, scheduled deployments still refresh the site.
 
 Expected URL: https://macg4dave.github.io/TillyOS-Website/
 
