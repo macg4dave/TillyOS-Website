@@ -17,17 +17,33 @@ const art=(s)=>base+'/art/'+s;
 const github='https://github.com/macg4dave/TillyOS';
 const ready=data.releases.filter(r=>r.assets.some(a=>/\.img\.zst(?:\.part\d+)?$/.test(a.name))&&r.assets.some(a=>a.name==='SHA256SUMS'));
 const stable=ready.find(r=>!r.prerelease);
-const beta=ready.find(r=>r.prerelease);
+const beta=ready.find(r=>r.prerelease&&(!stable||Date.parse(r.date)>Date.parse(stable.date)));
 const featured=stable||beta;
-const steps=[['1','Check your Chromebook','Check the hardware ID in ChromeOS.','devices','Compatibility'],['2','Prepare and download','Back up your files, create recovery media and download the installer.','download','Find the installer'],['3','Install TillyOS','Follow the guide to enable Developer Mode and install from USB.','install','Read the guide']];
-const questions=[['Will TillyOS work on my Chromebook?','Currently only Magneton. Check your hardware ID before downloading.','devices'],['Will I lose my files?','Yes. Enabling Developer Mode erases local ChromeOS data, and installing to internal storage replaces ChromeOS. Back up your files and prepare recovery media first.','install'],['Can I go back to ChromeOS?','Yes. Prepare ChromeOS recovery media before installing. Recovery also erases internal storage.','faq'],['Do I need to know Linux?','The guide explains each step. Beta testing requires familiarity with troubleshooting and recovery.','faq']];
+const imagePattern=/\.img\.zst$/;
+const partPattern=/\.img\.zst\.part\d+$/;
+const imageAsset=(release)=>release?.assets.find(a=>imagePattern.test(a.name));
+const parts=(release)=>release?.assets.filter(a=>partPattern.test(a.name)).sort((a,b)=>a.name.localeCompare(b.name))||[];
+const checks=(release)=>release?.assets.filter(a=>['SHA256SUMS','SHA256SUMS.gpg','tillyos-release-signing-key.asc'].includes(a.name))||[];
+const assetLabel=(name)=>({'SHA256SUMS':'Checksums','SHA256SUMS.gpg':'Signature','tillyos-release-signing-key.asc':'Signing key'}[name]||name);
+const size=(bytes)=>bytes>=1e9?(bytes/1e9).toFixed(2)+' GB':(bytes/1e6).toFixed(0)+' MB';
+const steps=[
+ ['1','Check your Chromebook','Check the hardware ID before installing.','devices','Check compatibility'],
+ ['2','Create an installation USB','Download TillyOS and prepare a USB stick or SD card.','create-usb','USB guide'],
+ ['3','Install TillyOS','Back up, enable Developer Mode and follow the installer.','install','Installation guide']
+];
+const questions=[
+ ['Do I need to know Linux?','No. The installation guide takes you through each step.','install'],
+ ['Do I need internet access?','Not once you have created the installation drive. Connect later for apps and updates.','download'],
+ ['Can I go back to ChromeOS?','Yes, with a ChromeOS recovery drive. Recovery erases internal storage.','faq'],
+ ['Do I need to reinstall for updates?','No. Use your desktop’s software updater.','faq']
+];
 const features=[
- ['01','Desktop environments','Choose GNOME, Xfce or KDE Plasma.','features'],
- ['02','Hardware support','Chromebook keyboard, graphics and audio integration.','hardware'],
- ['03','Original firmware','No firmware replacement on Magneton.','install'],
- ['04','Offline installation','Install without an internet connection.','download'],
- ['05','Applications','Optional collections for office, media, internet and development.','apps'],
- ['06','Software updates','Update through APT without reinstalling.','features']
+ ['Your desktop','GNOME and Xfce are included. Add KDE Plasma when you like.','features'],
+ ['Chromebook hardware','Drivers, keyboard, graphics and audio support.','hardware'],
+ ['Keep your firmware','No custom firmware to flash.','install'],
+ ['Install offline','Everything you need is on the installation drive.','download'],
+ ['Find your apps','Discover recommended apps in Software Centre.','apps'],
+ ['Stay up to date','Debian updates, without reinstalling.','features']
 ];
 const abstract=[
  ['iris','Iris','light'],['amethyst','Amethyst','dark'],['glass','Glass','light'],['flow','Flow','dark'],
@@ -47,11 +63,11 @@ const scenes=[
 <head>
 <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>TillyOS — Debian for your Chromebook</title>
-<meta name="description" content="Install Debian on supported Chromebook hardware with TillyOS. Explore compatibility, downloads and step-by-step installation." />
+<meta name="description" content="A full Debian desktop for your Chromebook, without replacing its firmware." />
 <link rel="canonical" href="https://macg4dave.github.io/TillyOS-Website/" />
 <link rel="icon" href={art('icon.svg')} />
 <meta property="og:title" content="TillyOS — Debian for your Chromebook" />
-<meta property="og:description" content="A full Linux desktop with Chromebook-specific integration." />
+<meta property="og:description" content="Debian for your Chromebook. Install offline and make it yours." />
 <meta property="og:image" content={'https://macg4dave.github.io'+art('social.png')} />
 <script is:inline>
  try {const v=localStorage.getItem('tilly-theme'); if(v)document.documentElement.dataset.theme=v;}catch{}
@@ -61,14 +77,14 @@ const scenes=[
 <a class="skip" href="#main">Skip to content</a>
 <header class="wrap nav">
 <a class="brand" href={base+'/'}><img src={art('icon.svg')} alt="" width="42" height="42"/><span>Tilly<b>OS</b></span></a>
-<nav aria-label="Main navigation"><a href="#start">Get started</a><a href={doc('features')}>Features</a><a href="#wallpapers">Wallpapers</a><a href={doc('download')}>Downloads</a><a href={doc('install')}>Help &amp; docs</a><a href={github}>GitHub</a></nav>
+<nav aria-label="Main navigation"><a href="#start">Get started</a><a href={doc('features')}>Features</a><a href="#wallpapers">Wallpapers</a><a href="#downloads">Downloads</a><a href={doc('install')}>Help &amp; docs</a><a href={github}>GitHub</a></nav>
 <button id="theme" type="button" aria-label="Toggle colour theme">◐</button>
 </header>
 <main id="main">
 <section class="wrap hero">
-<div><p class="eyebrow">DEBIAN 13 / ARM64 / OPEN SOURCE</p><h1>Debian for your <em>Chromebook.</em></h1><p class="lead">Install Debian on a supported Chromebook without replacing its firmware.</p>
-<div class="actions"><a class="button primary" href="#start">Get started <span aria-hidden="true">→</span></a><a class="button secondary" href={doc('download')}>Downloads</a></div>
-<p class="status"><span></span>{featured ? featured.tag+(featured.prerelease?' · Beta testing':' · Stable release') : 'Beta · See releases'}</p></div>
+<div><p class="eyebrow">DEBIAN 13 · ARM64 · OPEN SOURCE</p><h1>Debian for your <em>Chromebook.</em></h1><p class="lead">A full Debian desktop, without replacing your Chromebook’s firmware.</p>
+<div class="actions"><a class="button primary" href="#downloads">Download TillyOS <span aria-hidden="true">→</span></a><a class="button secondary" href="#start">Get started</a></div>
+<p class={'status'+(featured&&!featured.prerelease?' stable':'')}><span aria-hidden="true"></span>{featured ? featured.tag+(featured.prerelease?' · Beta':' · Stable') : 'See published releases'}</p></div>
 <div class="hero-art">
  <div class="hero-glow" aria-hidden="true"></div>
  <div class="laptop"><div class="screen"><img class="wp-light" src={art('wallpapers/iris.svg')} alt="TillyOS Iris, the default light wallpaper" /><img class="wp-dark" src={art('wallpapers/amethyst.svg')} alt="TillyOS Amethyst, the default dark wallpaper" /></div><div class="hinge"></div></div>
@@ -76,17 +92,31 @@ const scenes=[
  
 </div>
 </section>
-<section class="wrap notice" aria-label="Beta and installation information"><strong>Before installing</strong><p>For Magneton Chromebooks only. Beta software for testing. Installing to internal storage erases ChromeOS and your files.</p><a href={doc('hardware')}>See what works →</a></section>
+<section class="wrap notice" aria-label="Installation information"><strong>Before installing</strong><p>Magneton only. Developer Mode erases local ChromeOS data. Installing TillyOS erases ChromeOS and its files. Back up first.</p><a href={doc('install')}>Read the guide →</a></section>
 <section class="wrap section getting-started" id="start">
  <div class="section-head"><div><h2>Getting started</h2></div><a href={doc('faq')}>FAQ →</a></div>
  <ol class="steps">{steps.map(([n,t,d,s,cta])=><li><span class="step-number">{n}</span><h3>{t}</h3><p>{d}</p><a href={doc(s)}>{cta} →</a></li>)}</ol>
- <p class="start-note">Read the installation guide before enabling Developer Mode. Checking compatibility does not require it.</p>
+ 
 </section>
-<section class="wrap section"><div class="section-head"><div><h2>Features</h2></div><a href={doc('features')}>All features →</a></div><div class="cards">{features.map(([n,t,d,s])=><a class="feature" href={doc(s)}><span class="number">{n}</span><h3>{t}</h3><p>{d}</p><span class="arrow" aria-hidden="true">↗</span></a>)}</div></section>
-<section class="wrap section split"><div><h2>Compatibility</h2><p>In ChromeOS, open chrome://system and look for HWID. It must begin with MAGNETON.</p><a class="button secondary" href={doc('devices')}>Check your Chromebook →</a></div><div class="device"><Image class="device-peek" src={dustyBox} widths={[110,220]} sizes="110px" alt="" loading="lazy" /><span class="chip">Beta target</span><h3>Magneton</h3><p>Corsola · MediaTek MT8186 · ARM64</p><a href={doc('devices/magneton')}>Device guide →</a><br/><a href={doc('hardware')}>Hardware test results →</a></div></section>
-<section class="wrap section"><div class="section-head"><div><h2>Downloads</h2></div><a href={doc('whats-new')}>What's new →</a></div><div class="release-grid">{[['Stable',stable],['Beta',beta]].map(([label,release])=><article class="release"><p class="eyebrow">{label}</p><h3>{release?.tag||(label==='Stable'?'Not released yet':'No installer listed')}</h3><p>{release?'Read the release notes before installing.':(label==='Stable'?'No stable installer listed.':'Check GitHub for availability.')}</p><a href={release?.url||github+'/releases'}>{release?'View release':'Browse releases'} →</a>{release&&<ul>{release.assets.filter(a=>/\.img\.zst|SHA256SUMS/.test(a.name)).map(a=><li><a href={a.url}>{a.name}</a> <small>({(a.size/1048576).toFixed(1)} MiB)</small></li>)}</ul>}</article>)}</div><p><a href={doc('download')}>Download instructions →</a></p></section>
+<section class="wrap section"><div class="section-head"><div><h2>Make it yours.</h2></div><a href={doc('features')}>All features →</a></div><div class="cards">{features.map(([t,d,s])=><a class="feature" href={doc(s)}><h3>{t}</h3><p>{d}</p><span class="arrow" aria-hidden="true">↗</span></a>)}</div></section>
+<section class="wrap section split"><div><h2>Compatibility</h2><p>Open Chrome and visit <code>chrome://system</code>. Look for <code>HWID</code> — it should begin with <strong>MAGNETON</strong>.</p><a class="button secondary" href={doc('devices')}>Check your Chromebook →</a></div><div class="device"><Image class="device-peek" src={dustyBox} widths={[110,220]} sizes="110px" alt="" loading="lazy" /><h3>Magneton</h3><p>Corsola · MediaTek MT8186 · ARM64</p><a href={doc('devices/magneton')}>Device guide →</a><br/><a href={doc('hardware')}>Hardware status →</a></div></section>
+<section class="wrap section" id="downloads">
+ <div class="section-head"><div><h2>Download TillyOS</h2></div><a href={doc('whats-new')}>What’s new →</a></div>
+ <div class="release-grid">
+ {[[stable,'Stable'],[beta,'Beta']].map(([release,label])=><article class="release">
+   <p class="eyebrow">{label}</p>
+   <h3>{release?.tag||(label==='Stable'?'Installer unavailable':stable?'No newer beta':'No beta available')}</h3>
+   {release ? <>
+     {imageAsset(release)?<a class="button primary" href={imageAsset(release).url}>Download image · {size(imageAsset(release).size)}</a>:
+       <><a class="button primary" href={release.url}>Get all image parts</a><ul>{parts(release).map(a=><li><a href={a.url}>{a.name}</a> <small>{size(a.size)}</small></li>)}</ul></>}
+     <div class="release-links"><a href={release.url}>Release notes</a>{checks(release).map(a=><a href={a.url} title={a.name}>{assetLabel(a.name)}</a>)}</div>
+   </>:<a href={github+'/releases'}>Release history →</a>}
+ </article>)}
+ </div>
+ <p class="download-note">Magneton · ARM64. USB stick, SD card or SSD: 2 GB or larger, with room for the extracted image. <a href={doc('create-usb')}>Create an installation USB →</a></p>
+</section>
 <section class="wrap section wallpaper-section" id="wallpapers">
- <div class="section-head"><div><h2>Wallpapers</h2><p>Select a wallpaper to open the original.</p></div><a href={doc('branding')}>Wallpaper information →</a></div>
+ <div class="section-head"><div><h2>Wallpapers</h2></div><a href={doc('branding')}>Artwork guide →</a></div>
  <h3 class="gallery-label">Abstract</h3>
  <ul class="wallpaper-grid">{abstract.map(([file,name,mode])=><li><a class="wallpaper-card" href={art('wallpapers/'+file+'.svg')} aria-label={'Open the full-size TillyOS '+name+' wallpaper'}><img src={art('wallpapers/'+file+'.svg')} alt="" loading="lazy" decoding="async" width="1920" height="1080"/><span>{name} <small>{mode}</small></span></a></li>)}</ul>
  <h3 class="gallery-label">Ruby and Dusty <a class="mascot-jump" href="#mascots">Meet the mascots →</a></h3>
@@ -97,18 +127,18 @@ const scenes=[
  <div class="mascot-profiles">
   <article class="mascot-profile">
    <div class="mascot-portrait"><Image src={petting} widths={[280,560]} sizes="(max-width: 600px) 65vw, 280px" alt="Ruby stroking Dusty" loading="lazy" /></div>
-   <div><h3>Ruby</h3><p>Linux enthusiast, coffee drinker and reluctant cat furniture. Usually found with a laptop, trying to get something working.</p></div>
+   <div><h3>Ruby</h3><p>Linux enthusiast, coffee drinker and reluctant cat furniture. Rarely seen without her laptop.</p></div>
   </article>
   <article class="mascot-profile">
    <div class="mascot-portrait"><Image src={dustyBox} widths={[280,560]} sizes="(max-width: 600px) 65vw, 280px" alt="Dusty sitting in a box" loading="lazy" /></div>
-   <div><h3>Dusty</h3><p>Head of quality control. Specialises in sitting on keyboards, inspecting boxes and getting absolutely nothing done. Takes her naps very seriously.</p></div>
+   <div><h3>Dusty</h3><p>Head of quality control. Expert in keyboards, cardboard boxes and very serious naps.</p></div>
   </article>
  </div>
  <p class="mascot-footnote">Ruby fixes the bugs. Dusty introduces new ones. <a href="#wallpapers">More of their adventures →</a></p>
 </section>
-<section class="wrap section community"><div><h2>Community</h2><p>Questions, suggestions and hardware test reports are welcome.</p><div class="actions"><a class="button primary" href={github+'/discussions'}>Join the discussion</a><a class="button secondary" href={doc('contributing')}>Contribute</a><a class="button secondary" href={github}>View on GitHub</a></div></div><Image src={sitting} widths={[280,560]} sizes="280px" alt="Ruby sitting with Dusty, the TillyOS mascots" loading="lazy"/></section>
+<section class="wrap section community"><div><h2>Community</h2><p>Share ideas, report bugs or help test TillyOS.</p><div class="actions"><a class="button primary" href={github+'/discussions'}>Join the discussion</a><a class="button secondary" href={doc('contributing')}>Contribute</a><a class="button secondary" href={github+'/issues/new/choose'}>Report a bug</a></div></div><Image src={sitting} widths={[280,560]} sizes="280px" alt="Ruby sitting with Dusty, the TillyOS mascots" loading="lazy"/></section>
 <section class="wrap section home-faq" id="faq"><div class="section-head"><div><h2>FAQ</h2></div><a href={doc('faq')}>Full FAQ →</a></div><div class="faq-list">{questions.map(([q,a,s])=><details><summary>{q}</summary><p>{a}</p><a href={doc(s)}>Read more →</a></details>)}</div></section>
-<section class="wrap section"><div class="help-callout"><div><h2>Help</h2><div class="actions"><a class="button primary" href={doc('install')}>Installation guide</a><a class="button secondary" href={doc('faq')}>FAQ</a><a class="button secondary" href={github+'/discussions'}>Ask the community</a></div></div><Image src={dustyPlant} widths={[200,400]} sizes="200px" alt="" loading="lazy"/></div></section>
+<section class="wrap section"><div class="help-callout"><div><h2>Need a hand?</h2><div class="actions"><a class="button primary" href={doc('install')}>Installation guide</a><a class="button secondary" href={doc('faq')}>FAQ</a><a class="button secondary" href={doc('support')}>Get help</a></div></div><Image src={dustyPlant} widths={[200,400]} sizes="200px" alt="" loading="lazy"/></div></section>
 </main>
 <footer class="wrap footer"><div><a class="brand" href={base+'/'}><img src={art('icon.svg')} alt="" width="35" height="35"/>TillyOS</a></div><div><a href={doc('support')}>Get help</a><a href={doc('whats-new')}>What’s new</a><a href={github}>Source code</a><a href={doc('development')}>Developers</a><a href={github+'/blob/main/LICENSE.md'}>Licence and credits</a><a href={github+'/security'}>Security</a></div><small>Based on <a href="https://www.debian.org/">Debian</a> and the <a href="https://github.com/velvet-os/imagebuilder">Velvet OS imagebuilder</a>. <a href={github+'/commit/'+data.commit}>Documentation source</a>.</small></footer>
 <script>

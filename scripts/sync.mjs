@@ -67,16 +67,18 @@ function link(source, raw){
  const [target,...fragments]=raw.split('#');
  const suffix=fragments.length?'#'+fragments.join('#'):'';
  const resolved=path.posix.normalize(target.startsWith('/')?target.slice(1):path.posix.join(path.posix.dirname(source),target));
- if(resolved.toLowerCase()==='readme.md')return suffix?repo+'/blob/'+commit+'/'+resolved+suffix:base+'/';
+ if(resolved.toLowerCase()==='readme.md'){
+   if(suffix==='#create-your-installation-usb')return base+'/docs/create-usb/';
+   return suffix?repo+'/blob/'+commit+'/'+resolved+suffix:base+'/';
+ }
  if(mapping[resolved])return base+'/docs/'+mapping[resolved]+'/'+suffix;
  if(artwork[resolved])return base+'/art/'+artwork[resolved]+suffix;
  if(/\.(svg|png|jpe?g|webp|gif)$/i.test(resolved))return 'https://raw.githubusercontent.com/macg4dave/TillyOS/'+commit+'/'+resolved+suffix;
  return repo+'/blob/'+commit+'/'+resolved+suffix;
 }
-for(const [source,slug] of Object.entries(mapping)){
- let md=await readFile(path.join(root,source),'utf8');
- const title=md.match(/^# (.+)$/m)?.[1]||slug;
- md=md.replace(/^# .+\r?\n/,'');
+async function importDoc(source,slug,md,title){
+ // Starlight already provides navigation; remove the repeated GitHub link bar.
+ md=md.replace(/^\[Home\]\([^\n]*\)(?:[ \t]*·[ \t]*\[[^\n]+\]\([^\n]+\))+[ \t]*\r?\n/m,'');
  // Rewrite relative links outside fenced code blocks; preserve examples.
  md=md.split(/(^```[^\n]*\n[\s\S]*?^```[^\n]*$)/m).map((part,i)=>i%2?part:part.replace(/(\]\()([^\s)]+)(\))/g,(_,a,url,z)=>a+link(source,url)+z).replace(/((?:href|src)=")([^"]+)(")/g,(_,a,url,z)=>a+link(source,url)+z)).join('');
  // GitHub alert syntax to Starlight admonitions.
@@ -85,6 +87,24 @@ for(const [source,slug] of Object.entries(mapping)){
  const out=path.join(dest,'docs',slug+'.md');
  await mkdir(path.dirname(out),{recursive:true});
  await writeFile(out,'---\ntitle: '+JSON.stringify(title)+'\neditUrl: '+JSON.stringify(repo+'/edit/main/'+source)+'\n---\n\n'+md);
+}
+for(const [source,slug] of Object.entries(mapping)){
+ const md=await readFile(path.join(root,source),'utf8');
+ const title=md.match(/^# (.+)$/m)?.[1]||slug;
+ await importDoc(source,slug,md.replace(/^# .+\r?\n/,''),title);
+}
+// Use the upstream README's USB instructions as the single source of truth.
+const readme=await readFile(path.join(root,'readme.md'),'utf8');
+const usbHeading=/^## Create your installation USB\r?\n/m;
+const usbStart=usbHeading.exec(readme);
+if(usbStart){
+ const rest=readme.slice(usbStart.index+usbStart[0].length);
+ const next=rest.search(/^## /m);
+ const usb=next===-1?rest:rest.slice(0,next);
+ await importDoc('readme.md','create-usb',usb.trim()+'\n','Create your installation USB');
+}else{
+ // Keep the site available if the upstream heading changes.
+ await importDoc('readme.md','create-usb','See the [USB instructions on GitHub]('+repo+'/blob/'+commit+'/readme.md).\n','Create your installation USB');
 }
 await copyFile(path.join(root,'LICENSE.md'),'public/art/UPSTREAM-LICENSE.txt');
 let releases=[];
